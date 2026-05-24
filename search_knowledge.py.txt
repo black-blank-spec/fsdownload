@@ -1,0 +1,51 @@
+import chromadb
+from sentence_transformers import SentenceTransformer
+
+# ------------------- 配置区 -------------------
+chroma_save_path = "/data/ljx/chroma_db_train"  # 向量数据库保存路径
+embedding_model_path = "/data/ljx/bge-large-zh-v1.5"  # 检索模型路径
+collection_name = "rag_collection"  # 集合名称
+top_k = 3  # 返回最相近的条数
+# ---------------------------------------------
+
+# 1. 加载模型
+print("🚀 正在加载检索模型...")
+embed_model = SentenceTransformer(embedding_model_path, device="cuda")  # GPU加速
+
+# 2. 连接 ChromaDB
+print("🚀 正在连接 ChromaDB...")
+client = chromadb.PersistentClient(path=chroma_save_path)
+collection = client.get_or_create_collection(name=collection_name)
+
+# 3. 定义检索函数
+def search_knowledge(query, top_k=3):
+    # 1. 把query编码成向量
+    query_embedding = embed_model.encode(query, normalize_embeddings=True)
+
+    # 2. 在ChromaDB里检索
+    results = collection.query(
+        query_embeddings=[query_embedding.tolist()],
+        n_results=top_k,
+        include=["documents", "metadatas"]
+    )
+
+    # 3. 解析结果
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+
+    return documents, metadatas
+
+# 4. 测试交互
+if __name__ == "__main__":
+    while True:
+        query = input("\n请输入你的问题（输入 exit 退出）：\n> ").strip()
+        if query.lower() == "exit":
+            break
+
+        docs, metas = search_knowledge(query, top_k=top_k)
+
+        print("\n🔍【检索到的相关知识】：")
+        for i, (doc, meta) in enumerate(zip(docs, metas), 1):
+            print(f"\n第{i}条：")
+            print("知识内容：", doc)
+            print("参考Target（答案）：", meta.get("target", "无"))

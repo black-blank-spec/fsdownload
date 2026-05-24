@@ -1,0 +1,27 @@
+import json
+
+def convert_to_sharegpt_format(input_file, output_file):
+    with open(input_file, 'r', encoding='utf-8') as f:
+        data_list = json.load(f)
+
+    sharegpt_data = []
+    for entry in data_list:
+        input_text = entry.get("input", "").strip()
+        target_text = entry.get("target", "").strip()
+
+        # 构造 ShareGPT 格式对话
+        sharegpt_format = {
+            "conversations": [
+                {"from": "user", "value": input_text},
+                {"from": "assistant", "value": target_text}
+            ]
+        }
+
+        sharegpt_data.append(sharegpt_format)
+
+    # 写入新文件
+    with open(output_file, 'w', encoding='utf-8') as f:
+        json.dump(sharegpt_data, f, ensure_ascii=False, indent=2)
+
+# 示例调用
+convert_to_sharegpt_format('train_china_pre.json', 'train_china.json')

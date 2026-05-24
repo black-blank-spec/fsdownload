@@ -1,0 +1,41 @@
+from transformers import AutoModelForCausalLM, AutoTokenizer
+import torch
+
+# 强制只走本地
+import os
+os.environ["HF_DATASETS_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+# 你的模型本地路径
+model_path = "/data/zsk/data/chinaPub/LLM/GLM-4-9B-Chat"
+
+print("加载 tokenizer...")
+tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+
+print("加载 model...")
+model = AutoModelForCausalLM.from_pretrained(
+    model_path,
+    trust_remote_code=True,
+    torch_dtype=torch.bfloat16,  # 如果不行可以改成 torch.float16
+    device_map="auto"
+)
+
+model.eval()
+
+print("模型加载完成，准备推理...")
+
+# 你的测试输入
+query = "你好，介绍一下你自己？"
+
+# 编码输入
+inputs = tokenizer(query, return_tensors="pt").to(model.device)
+
+# 生成输出
+with torch.no_grad():
+    outputs = model.generate(**inputs, max_new_tokens=512)
+
+# 解码
+response = tokenizer.decode(outputs[0], skip_special_tokens=True)
+
+print("====推理结果====")
+print(response)

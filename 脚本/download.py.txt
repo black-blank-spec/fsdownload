@@ -1,0 +1,4 @@
+from modelscope import snapshot_download
+
+model_dir = snapshot_download('UnicomAI/Unichat-llama3.2-Chinese-3B', cache_dir='/data/llama3.2-chinese-3b')
+print(f"模型下载完成，保存在：{model_dir}")

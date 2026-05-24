@@ -1,0 +1,59 @@
+import json
+import os
+from tqdm import tqdm
+from sentence_transformers import SentenceTransformer
+import chromadb
+from chromadb.config import Settings
+
+# 设置你的参数
+json_path = "/data/ljx/LLaMA-Factory/data/train_china1_cleaned.json" # 外部知识库路径
+chroma_save_path = "/data/ljx/chroma_db_train"  # 向量数据库保存路径
+embedding_model_path = "/data/ljx/bge-large-zh-v1.5"  # 检索模型路径
+
+# 1. 加载 BGE 模型
+print("正在加载检索模型...")
+embed_model = SentenceTransformer(embedding_model_path, device="cuda") # GPU加速
+
+# 2. 连接 ChromaDB
+print("正在初始化 ChromaDB...")
+client = chromadb.Client(Settings(
+    chroma_db_impl="duckdb+parquet",
+    persist_directory=chroma_save_path
+))
+
+collection = client.get_or_create_collection(name="rag_collection") # 创建集合
+
+# 3. 加载 JSON
+print("正在加载数据...")
+with open(json_path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+
+# 4. 处理数据并插入向量库
+print("正在进行嵌入并保存到 ChromaDB...")
+for idx, item in tqdm(enumerate(data), total=len(data)):
+    # 提取需要的字段
+    input_text = item.get("input", "")
+    style_constraint = item.get("style-constraint", "")
+    format_constraint = item.get("format-constraint", "")
+    context_constraint = item.get("context-constraint", "")
+    target_text = item.get("target", "")
+
+    # 拼接知识文本
+    knowledge_text = f"{input_text}\n{style_constraint}\n{format_constraint}\n{context_constraint}"
+
+    # 生成向量
+    embedding = embed_model.encode(knowledge_text)
+
+    # 插入到 ChromaDB
+    collection.add(
+        documents=[knowledge_text],  # 知识文本
+        metadatas=[{"target": target_text}],  # 把 target 也存进去，方便后续检索比对
+        embeddings=[embedding.tolist()],
+        ids=[f"doc_{idx}"]  # 每条数据给个唯一 id
+    )
+
+# 5. 保存
+print("保存 ChromaDB 数据库...")
+client.persist()
+
+print("✅ 全部完成！")

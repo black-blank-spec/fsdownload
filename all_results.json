@@ -1,0 +1,12 @@
+{
+    "epoch": 9.96988416988417,
+    "eval_validation_china_loss": 1.6431490182876587,
+    "eval_validation_china_runtime": 145.0527,
+    "eval_validation_china_samples_per_second": 34.47,
+    "eval_validation_china_steps_per_second": 4.309,
+    "total_flos": 3.035623199799771e+18,
+    "train_loss": 2.005613847856551,
+    "train_runtime": 28576.8218,
+    "train_samples_per_second": 7.25,
+    "train_steps_per_second": 0.113
+}

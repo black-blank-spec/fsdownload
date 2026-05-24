@@ -1,0 +1,18 @@
+from llmtuner import ChatModel
+
+# 初始化模型
+chat_model = ChatModel({
+    "model_name_or_path": "/data/ljx/llama2-chinese-7b/ChineseAlpacaGroup/chinese-llama-2-7b",
+    "adapter_name_or_path": "/data/ljx/llama2-chinese-7b-lora/checkpoint-200",
+    "template": "self_config",
+    "infer_backend": "huggingface"
+})
+
+# 构造输入（必须包含模板变量）
+messages = [
+    {"role": "user", "content": "京广高铁今日运营全线贯通28个城市"}
+]
+
+# 执行推理
+response = chat_model.chat(messages)
+print(response)

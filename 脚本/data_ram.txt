@@ -1,0 +1,55 @@
+module data_ram_display (
+    input wire clk,
+    input wire resetn,
+    input wire input_valid,
+    input wire [1:0] input_sel,
+    input wire [31:0] input_value,
+    input wire wen,
+    input wire [31:0] wdata,
+    output wire [31:0] rdata,
+    output wire [31:0] test_data
+);
+
+    reg [31:0] addr;
+    reg [31:0] test_addr;
+
+    //修改地址映射，使用addr[7:2]作为存储器地址，addr[1:0]用于选择字节
+    data_ram data_ram_module(
+        .clka(clk),
+        .wea(wen & {4{addr[1:0] == 2'b11}}),      // 根据地址低2位选择写入的字节
+        .addra({2'b0,addr[7:2]}),  // 使用addr[7:2]作为地址
+        .dina(wdata),
+        .douta(rdata),
+        .web(~wen),
+        .clkb(clk),
+        .addrb({2'b0,test_addr[7:2]}),  // 使用test_addr[7:2]作为地址
+        .doutb(test_data)
+    );
+
+    //修改地址输入逻辑
+    always @(posedge clk)
+    begin
+        if (!resetn)
+        begin
+            addr <= 32'd0;
+        end
+        else if (input_valid && input_sel==2'd0)
+        begin
+            addr <= input_value;  // 不再截断低2位，保留完整字节地址
+        end
+    end
+    
+    //修改test_addr输入逻辑
+    always @(posedge clk)
+    begin
+        if (!resetn)
+        begin
+            test_addr  <= 32'd0;
+        end
+        else if (input_valid && input_sel==2'd2)
+        begin
+            test_addr <= input_value;  // 不再截断低2位，保留完整字节地址
+        end
+    end
+
+endmodule

@@ -1,0 +1,28 @@
+import json
+
+def reverse_roles(input_path, output_path):
+    with open(input_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    reversed_data = []
+    for item in data:
+        conversations = item.get("conversations", [])
+        # 交换角色
+        for message in conversations:
+            if message["from"] == "user":
+                message["from"] = "assistant"
+            elif message["from"] == "assistant":
+                message["from"] = "user"
+        reversed_data.append({"conversations": conversations})
+
+    with open(output_path, 'w', encoding='utf-8') as f:
+        json.dump(reversed_data, f, ensure_ascii=False, indent=2)
+
+    print(f"✅ 角色反转完成！共处理 {len(reversed_data)} 条样本。\n保存到：{output_path}")
+
+
+# 用法示例：自行修改路径
+reverse_roles(
+    input_path="/data/ljx/LLaMA-Factory/data/train_china.json",
+    output_path="/data/ljx/LLaMA-Factory/data/train_china-Reversed.json"
+)

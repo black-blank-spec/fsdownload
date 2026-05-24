@@ -1,0 +1,53 @@
+import os
+import pandas as pd
+from collections import Counter
+
+def check_data_leakage(file_path):
+    """检查数据泄露的核心函数"""
+    try:
+        # 1. 检查文件是否存在
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"文件 {file_path} 不存在")
+        
+        # 2. 加载数据（兼容行格式和非行格式JSON）
+        try:
+            train_data = pd.read_json(file_path, lines=True)
+        except:
+            train_data = pd.read_json(file_path)
+        
+        # 3. 检查数据列是否完整
+        required_columns = {'input', 'target'}
+        if not required_columns.issubset(train_data.columns):
+            missing = required_columns - set(train_data.columns)
+            raise ValueError(f"缺少必要列: {missing}")
+        
+        # 4. 检查重复
+        results = {
+            'total_samples': len(train_data),
+            'duplicate_inputs': sum(v > 1 for v in Counter(train_data['input']).values()),
+            'duplicate_samples': len(train_data) - len(train_data.drop_duplicates())
+        }
+        
+        # 5. 打印前3个样本供人工检查
+        print("\n样本示例：")
+        print(train_data[['input', 'target']].head(3))
+        
+        return results
+        
+    except Exception as e:
+        print(f"检查失败: {str(e)}")
+        return None
+
+if __name__ == "__main__":
+    import sys
+    
+    # 使用方法：python check_data.py /data/ljx/LLaMA-Factory/data/self_china/train_china.json
+    if len(sys.argv) < 2:
+        print("请指定数据文件路径")
+        sys.exit(1)
+    
+    stats = check_data_leakage(sys.argv[1])
+    if stats:
+        print("\n检查结果：")
+        for k, v in stats.items():
+            print(f"{k}: {v}")

@@ -1,0 +1,21 @@
+import json
+
+def check_dataset(path):
+    with open(path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    count = 0
+    for item in data:
+        conversations = item.get("conversations", [])
+        if len(conversations) % 2 != 0:
+            continue
+        valid = True
+        for conv in conversations:
+            if "from" not in conv or "value" not in conv:
+                valid = False
+        if valid:
+            count += 1
+
+    print(f"✅ 有效样本数: {count}/{len(data)}")
+
+check_dataset("/data/ljx/LLaMA-Factory/data/train_china-Reversed.json")

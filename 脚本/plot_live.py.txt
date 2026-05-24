@@ -1,0 +1,68 @@
+import re
+import matplotlib.pyplot as plt
+import time
+import os
+
+log_file = 'home/ljx/2025-0405.log'
+interval = 10  # 每10秒刷新一次
+
+# 正则表达式
+step_pattern = re.compile(r"Step (\d+)")
+loss_pattern = re.compile(r"loss=([0-9.]+)")
+lr_pattern = re.compile(r"learning_rate=([0-9.e-]+)")
+eval_loss_pattern = re.compile(r"Step (\d+): eval_loss=([0-9.]+)")
+
+# 实时绘图
+plt.ion()  # 打开交互模式
+fig, axs = plt.subplots(1, 2, figsize=(15, 5))
+
+# 主循环
+while True:
+    steps, losses, lrs = [], [], []
+    eval_steps, eval_losses = [], []
+
+    if not os.path.exists(log_file):
+        print(f"日志文件 {log_file} 不存在，等待中...")
+        time.sleep(interval)
+        continue
+
+    with open(log_file, 'r', encoding='utf-8') as f:
+        for line in f:
+            step_match = step_pattern.search(line)
+            loss_match = loss_pattern.search(line)
+            lr_match = lr_pattern.search(line)
+            if step_match and loss_match and lr_match:
+                steps.append(int(step_match.group(1)))
+                losses.append(float(loss_match.group(1)))
+                lrs.append(float(lr_match.group(1)))
+
+            eval_match = eval_loss_pattern.search(line)
+            if eval_match:
+                eval_steps.append(int(eval_match.group(1)))
+                eval_losses.append(float(eval_match.group(2)))
+
+    # 清空上一次图像
+    axs[0].clear()
+    axs[1].clear()
+
+    # loss 曲线
+    axs[0].plot(steps, losses, label='Training Loss', color='blue')
+    axs[0].plot(eval_steps, eval_losses, label='Eval Loss', color='orange', marker='o')
+    axs[0].set_xlabel('Step')
+    axs[0].set_ylabel('Loss')
+    axs[0].set_title('Loss Curve')
+    axs[0].grid(True)
+    axs[0].legend()
+
+    # learning rate 曲线
+    axs[1].plot(steps, lrs, label='Learning Rate', color='green')
+    axs[1].set_xlabel('Step')
+    axs[1].set_ylabel('Learning Rate')
+    axs[1].set_title('Learning Rate Schedule')
+    axs[1].grid(True)
+    axs[1].legend()
+
+    plt.tight_layout()
+    plt.pause(0.1)  # 允许绘图更新
+    print(f"[{time.strftime('%H:%M:%S')}] 图表已更新，等待 {interval} 秒...")
+    time.sleep(interval)

@@ -1,0 +1,30 @@
+import json
+from llamafactory.data.template import get_template
+
+# 加载你的自定义模板
+template = get_template("self_config")
+
+# 加载数据集中一条样本（你可以换成 validation 文件）
+with open("/data/ljx/LLaMA-Factory/data/train_china-Reversed.json", "r", encoding="utf-8") as f:
+    data = json.load(f)
+
+# 遍历第一条 sample 的 conversations
+convs = data[0]["conversations"]
+
+# 格式化 user 和 assistant 角色
+messages = []
+for turn in convs:
+    role = turn["from"]
+    value = turn["value"]
+    if role == "user":
+        messages.append(template.format_user(value))
+    elif role == "assistant":
+        messages.append(template.format_assistant(value))
+
+# 添加默认 system prompt（可选）
+if template.default_system:
+    messages.insert(0, template.default_system)
+
+# 输出最终组合的结果
+print("\n--- 格式化后的样本 ---\n")
+print("\n".join(messages))

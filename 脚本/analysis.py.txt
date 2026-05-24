@@ -1,0 +1,10 @@
+analysis = {
+    "最终样本量": len(df),
+    "有效目标比例": f"{df['target'].apply(lambda x: bool(x.get('Results', []))).mean():.1%}",
+    "平均结果数": df["target"].apply(lambda x: len(x.get('Results', []))).mean(),
+    "最大结果数": df["target"].apply(lambda x: len(x.get('Results', []))).max()
+}
+
+print("\n清洗后数据分析:")
+for k, v in analysis.items():
+    print(f"{k}: {v}")

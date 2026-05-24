@@ -1,0 +1,18 @@
+import json
+import random
+
+# === 数据路径，请确保正确 ===
+train_file = "/data/ljx/LLaMA-Factory/data/train_china.json"
+
+# 读取原始数据
+with open(train_file, "r", encoding="utf-8") as f:
+    data = json.load(f)
+
+# 打乱顺序
+random.shuffle(data)
+
+# 写回文件（覆盖原文件）
+with open(train_file, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+
+print(f"已完成打乱，共处理样本 {len(data)} 条，已覆盖写回原文件。")

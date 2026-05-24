@@ -1,0 +1,8 @@
+from peft import PeftModel
+
+# 使用当前训练后的模型
+model = trainer.model  # 这是 LLaMA-Factory 通常的保存方式
+
+# 保存为最终 adapter 权重
+model.save_pretrained("/data/ljx/lora-final")  # ← 你自己设置一个保存路径
+print("LoRA adapter 已保存")

@@ -1,0 +1,24 @@
+import pandas as pd
+import json
+
+# 智能加载数据
+def load_data(file_path):
+    try:
+        return pd.read_json(file_path, lines=True)
+    except:
+        with open(file_path) as f:
+            return pd.DataFrame(json.load(f))
+
+df = load_data("train_china.json")
+
+# 去重处理
+df = df.drop_duplicates(subset=["input"], keep="first").drop_duplicates()
+
+# 目标列标准化
+def safe_parse(x):
+    try:
+        return json.loads(x) if isinstance(x, str) else x
+    except:
+        return {"Results": []}  # 无效数据默认值
+
+df["target"] = df["target"].apply(safe_parse)
